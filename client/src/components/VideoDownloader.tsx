@@ -4,9 +4,23 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Progress } from "@/components/ui/progress"
 import { Card, CardContent } from "@/components/ui/card"
-import { AlertCircle, CheckCircle, Download, Loader2, ExternalLink } from "lucide-react"
+import { AlertCircle, CheckCircle, Download, Loader2, ExternalLink, Play, Clock, User } from "lucide-react"
 
 type DownloadStatus = "idle" | "processing" | "downloading" | "completed" | "error"
+
+interface VideoInfo {
+  title: string
+  duration: number
+  thumbnail: string
+  formats: VideoFormat[]
+}
+
+interface VideoFormat {
+  quality: string
+  format_id: string
+  ext: string
+  filesize?: number
+}
 
 export function VideoDownloader() {
   const [url, setUrl] = useState("")
@@ -17,6 +31,9 @@ export function VideoDownloader() {
   const [downloadId, setDownloadId] = useState<string | null>(null)
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null)
   const [filename, setFilename] = useState<string | null>(null)
+  const [videoInfo, setVideoInfo] = useState<VideoInfo | null>(null)
+  const [loadingInfo, setLoadingInfo] = useState(false)
+  const [availableQualities, setAvailableQualities] = useState<string[]>(["720p", "1080p", "480p", "360p", "best"])
 
   const handleDownload = async () => {
     if (!url.trim()) {
@@ -62,6 +79,100 @@ export function VideoDownloader() {
     setDownloadId(null)
     setDownloadUrl(null)
     setFilename(null)
+    setVideoInfo(null)
+    setAvailableQualities(["720p", "1080p", "480p", "360p", "best"])
+    setQuality("720p")
+  }
+
+  // Fetch video info when URL changes
+  const fetchVideoInfo = async (videoUrl: string) => {
+    if (!videoUrl.trim()) {
+      setVideoInfo(null)
+      setAvailableQualities(["720p", "1080p", "480p", "360p", "best"])
+      return
+    }
+
+    setLoadingInfo(true)
+    setError("")
+    
+    try {
+      const response = await fetch('/api/video-info', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ url: videoUrl }),
+      })
+
+      if (response.ok) {
+        const info = await response.json()
+        setVideoInfo(info)
+        
+        // Extract available qualities from formats
+        if (info.formats && info.formats.length > 0) {
+          const qualitySet = new Set(info.formats.map((f: VideoFormat) => f.quality))
+          const qualities = Array.from(qualitySet).filter(q => q && q !== 'unknown')
+          
+          // Add standard fallback qualities
+          const allQualitySet = new Set([...qualities, "720p", "1080p", "480p", "360p", "best"])
+          const allQualities = Array.from(allQualitySet)
+          setAvailableQualities(allQualities)
+          
+          // Set default to 720p if available, otherwise first available quality
+          if (allQualities.includes("720p")) {
+            setQuality("720p")
+          } else if (allQualities.length > 0) {
+            setQuality(allQualities[0])
+          }
+        }
+      } else {
+        // Don't show error for video info failure, just continue with default qualities
+        setVideoInfo(null)
+        setAvailableQualities(["720p", "1080p", "480p", "360p", "best"])
+      }
+    } catch (err) {
+      // Silently handle video info errors
+      setVideoInfo(null)
+      setAvailableQualities(["720p", "1080p", "480p", "360p", "best"])
+    } finally {
+      setLoadingInfo(false)
+    }
+  }
+
+  // Debounced video info fetching
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (url.trim()) {
+        fetchVideoInfo(url)
+      } else {
+        setVideoInfo(null)
+        setAvailableQualities(["720p", "1080p", "480p", "360p", "best"])
+      }
+    }, 1000) // 1 second delay
+
+    return () => clearTimeout(timer)
+  }, [url])
+
+  // Format duration helper
+  const formatDuration = (seconds: number) => {
+    if (!seconds) return "Unknown"
+    const minutes = Math.floor(seconds / 60)
+    const remainingSeconds = seconds % 60
+    return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`
+  }
+
+  // Get quality display text
+  const getQualityDisplayText = (quality: string) => {
+    const displayMap: Record<string, { title: string; subtitle: string }> = {
+      '1080p': { title: '1080p (Full HD)', subtitle: 'Best quality, larger file' },
+      '720p': { title: '720p (HD)', subtitle: 'Good quality, balanced size' },
+      '480p': { title: '480p (SD)', subtitle: 'Mobile friendly, smaller file' },
+      '360p': { title: '360p (Low)', subtitle: 'Fast download, smallest file' },
+      'audio': { title: 'Audio Only', subtitle: 'Music extraction, audio file' },
+      'best': { title: 'Best Available', subtitle: 'Highest quality available' },
+    }
+    
+    return displayMap[quality] || { title: quality, subtitle: 'Video format' }
   }
 
   // Poll download status
@@ -106,17 +217,61 @@ export function VideoDownloader() {
               <label htmlFor="video-url" className="text-sm font-semibold text-foreground">
                 Video URL
               </label>
-              <Input
-                id="video-url"
-                type="url"
-                placeholder="Paste your video URL here (YouTube, TikTok, Instagram, etc.)"
-                value={url}
-                onChange={(e) => setUrl(e.target.value)}
-                disabled={status === "processing" || status === "downloading"}
-                className="h-12 border-2 border-purple-200 dark:border-purple-800 bg-gradient-to-r from-purple-50 to-pink-50 dark:from-purple-900/20 dark:to-pink-900/20 focus:border-purple-400 dark:focus:border-purple-600 transition-all duration-300 focus:shadow-lg text-base"
-                data-testid="input-video-url"
-              />
+              <div className="relative">
+                <Input
+                  id="video-url"
+                  type="url"
+                  placeholder="Paste your video URL here (YouTube, TikTok, Instagram, etc.)"
+                  value={url}
+                  onChange={(e) => setUrl(e.target.value)}
+                  disabled={status === "processing" || status === "downloading"}
+                  className="h-12 border-2 border-purple-200 dark:border-purple-800 bg-gradient-to-r from-purple-50 to-pink-50 dark:from-purple-900/20 dark:to-pink-900/20 focus:border-purple-400 dark:focus:border-purple-600 transition-all duration-300 focus:shadow-lg text-base pr-10"
+                  data-testid="input-video-url"
+                />
+                {loadingInfo && (
+                  <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+                    <Loader2 className="h-4 w-4 animate-spin text-purple-600" />
+                  </div>
+                )}
+              </div>
             </div>
+
+            {/* Video Info Preview */}
+            {videoInfo && (
+              <Card className="bg-gradient-to-r from-purple-50 to-pink-50 dark:from-purple-900/30 dark:to-pink-900/30 border border-purple-200 dark:border-purple-800" data-testid="card-video-info">
+                <CardContent className="p-4">
+                  <div className="flex gap-4">
+                    {videoInfo.thumbnail && (
+                      <div className="flex-shrink-0">
+                        <img 
+                          src={videoInfo.thumbnail} 
+                          alt="Video thumbnail"
+                          className="w-24 h-16 sm:w-32 sm:h-20 object-cover rounded-lg border border-purple-200 dark:border-purple-700"
+                          data-testid="img-video-thumbnail"
+                        />
+                      </div>
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <h3 className="font-semibold text-foreground truncate mb-2" data-testid="text-video-title">
+                        {videoInfo.title}
+                      </h3>
+                      <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                        {videoInfo.duration > 0 && (
+                          <div className="flex items-center gap-1">
+                            <Clock className="h-3 w-3" />
+                            <span data-testid="text-video-duration">{formatDuration(videoInfo.duration)}</span>
+                          </div>
+                        )}
+                        <div className="flex items-center gap-1">
+                          <Play className="h-3 w-3" />
+                          <span>Ready to download</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
 
             <div className="space-y-2">
               <label htmlFor="quality" className="text-sm font-semibold text-foreground">
@@ -130,36 +285,21 @@ export function VideoDownloader() {
                   <SelectValue placeholder="Choose video quality" />
                 </SelectTrigger>
                 <SelectContent className="border-2 border-purple-200 dark:border-purple-800 bg-gradient-to-br from-white to-purple-50 dark:from-gray-900 dark:to-purple-900/20 backdrop-blur-sm">
-                  <SelectItem value="1080p" className="cursor-pointer hover:bg-purple-100 dark:hover:bg-purple-900/30 transition-colors duration-200 py-3">
-                    <div>
-                      <div className="font-semibold">1080p (Full HD)</div>
-                      <div className="text-xs text-muted-foreground">Best quality, larger file</div>
-                    </div>
-                  </SelectItem>
-                  <SelectItem value="720p" className="cursor-pointer hover:bg-purple-100 dark:hover:bg-purple-900/30 transition-colors duration-200 py-3">
-                    <div>
-                      <div className="font-semibold">720p (HD)</div>
-                      <div className="text-xs text-muted-foreground">Good quality, balanced size</div>
-                    </div>
-                  </SelectItem>
-                  <SelectItem value="480p" className="cursor-pointer hover:bg-purple-100 dark:hover:bg-purple-900/30 transition-colors duration-200 py-3">
-                    <div>
-                      <div className="font-semibold">480p (SD)</div>
-                      <div className="text-xs text-muted-foreground">Mobile friendly, smaller file</div>
-                    </div>
-                  </SelectItem>
-                  <SelectItem value="360p" className="cursor-pointer hover:bg-purple-100 dark:hover:bg-purple-900/30 transition-colors duration-200 py-3">
-                    <div>
-                      <div className="font-semibold">360p (Low)</div>
-                      <div className="text-xs text-muted-foreground">Fast download, smallest file</div>
-                    </div>
-                  </SelectItem>
-                  <SelectItem value="audio" className="cursor-pointer hover:bg-purple-100 dark:hover:bg-purple-900/30 transition-colors duration-200 py-3">
-                    <div>
-                      <div className="font-semibold">Audio Only</div>
-                      <div className="text-xs text-muted-foreground">Music extraction, audio file</div>
-                    </div>
-                  </SelectItem>
+                  {availableQualities.map((qualityOption) => {
+                    const { title, subtitle } = getQualityDisplayText(qualityOption)
+                    return (
+                      <SelectItem 
+                        key={qualityOption} 
+                        value={qualityOption} 
+                        className="cursor-pointer hover:bg-purple-100 dark:hover:bg-purple-900/30 transition-colors duration-200 py-3"
+                      >
+                        <div>
+                          <div className="font-semibold">{title}</div>
+                          <div className="text-xs text-muted-foreground">{subtitle}</div>
+                        </div>
+                      </SelectItem>
+                    )
+                  })}
                 </SelectContent>
               </Select>
             </div>
