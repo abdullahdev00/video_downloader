@@ -72,6 +72,7 @@ Preferred communication style: Simple, everyday language.
 
 ### Video Processing
 - **yt-dlp**: Video extraction and downloading (external binary dependency)
+- **ffmpeg**: Video format conversion and processing
 - **Child Process**: Node.js subprocess management for video processing
 
 ### Development Tools
@@ -91,3 +92,27 @@ Preferred communication style: Simple, everyday language.
 ### Development Environment
 - **Replit Integration**: Development environment setup and deployment
 - **Cartographer**: Development tooling for Replit environment
+
+## Current Platform Status
+
+### Supported Platforms
+- **YouTube**: Limited due to platform restrictions and anti-bot measures
+- **TikTok**: Full support for public videos
+- **Instagram**: Support for public posts and reels
+- **Twitter/X**: Support for video tweets
+- **Facebook**: Limited support for public videos
+- **Vimeo**: Full support for public videos
+- **Dailymotion**: Full support
+- **Twitch**: Support for clips and highlights
+
+### Known Limitations
+- **YouTube Restrictions**: YouTube has implemented strict anti-bot measures that currently prevent most programmatic downloads. This affects signature extraction and results in 403 Forbidden errors.
+- **Platform Variability**: Video availability and download success varies by platform and individual video settings.
+- **Quality Limitations**: Some platforms may not offer all quality options for all videos.
+
+### Security Measures
+- **SSRF Protection**: Domain allowlist prevents unauthorized URL access
+- **URL Validation**: Comprehensive validation for supported platforms only
+- **File Security**: Path sanitization and secure file serving
+- **Request Validation**: Zod schema validation for all API endpoints
+- **TLS Security**: Proper certificate verification (no bypasses)

@@ -47,7 +47,6 @@ class VideoDownloader {
         '--dump-json',
         '--no-download',
         '--format', 'best[ext=mp4]/best',
-        '--no-check-certificate',
         '--ignore-errors',
         url
       ];
@@ -119,7 +118,7 @@ class VideoDownloader {
         '--embed-thumbnail',
         '--add-metadata',
         '--restrict-filenames', // Ensures safe filename characters
-        '--no-check-certificate', // Handle SSL/certificate issues
+        // Removed --no-check-certificate for security (TLS verification is important)
         '--ignore-errors', // Continue on non-fatal errors
         '--no-warnings', // Reduce noise in output
         '--extract-flat', 'false', // Extract full metadata
