@@ -46,7 +46,9 @@ class VideoDownloader {
       const args = [
         '--dump-json',
         '--no-download',
-        '--format', 'best',
+        '--format', 'best[ext=mp4]/best',
+        '--no-check-certificate',
+        '--ignore-errors',
         url
       ];
 
@@ -63,25 +65,41 @@ class VideoDownloader {
       });
 
       ytdlp.on('close', (code) => {
-        if (code === 0) {
+        if (code === 0 && output.trim()) {
           try {
-            const info = JSON.parse(output);
-            resolve({
-              title: info.title || 'Unknown',
-              duration: info.duration || 0,
-              thumbnail: info.thumbnail || '',
-              formats: info.formats?.map((f: any) => ({
-                quality: f.height ? `${f.height}p` : f.format_note || 'unknown',
-                format_id: f.format_id,
-                ext: f.ext,
-                filesize: f.filesize
-              })) || []
+            // Handle multiple JSON objects (one per line)
+            const lines = output.trim().split('\n');
+            const lastValidLine = lines.reverse().find(line => {
+              try {
+                JSON.parse(line);
+                return true;
+              } catch {
+                return false;
+              }
             });
+            
+            if (lastValidLine) {
+              const info = JSON.parse(lastValidLine);
+              resolve({
+                title: info.title || 'Unknown',
+                duration: info.duration || 0,
+                thumbnail: info.thumbnail || '',
+                formats: info.formats?.map((f: any) => ({
+                  quality: f.height ? `${f.height}p` : f.format_note || 'unknown',
+                  format_id: f.format_id,
+                  ext: f.ext,
+                  filesize: f.filesize
+                })).filter(f => f.quality !== 'unknown').slice(0, 5) || [] // Limit to 5 quality options
+              });
+            } else {
+              reject(new Error('No valid video info found'));
+            }
           } catch (parseError) {
+            console.error('Parse error:', parseError);
             reject(new Error('Failed to parse video info'));
           }
         } else {
-          reject(new Error(`yt-dlp failed: ${error}`));
+          reject(new Error(`Unable to fetch video information: ${error || 'Unknown error'}`));
         }
       });
     });
@@ -101,6 +119,13 @@ class VideoDownloader {
         '--embed-thumbnail',
         '--add-metadata',
         '--restrict-filenames', // Ensures safe filename characters
+        '--no-check-certificate', // Handle SSL/certificate issues
+        '--ignore-errors', // Continue on non-fatal errors
+        '--no-warnings', // Reduce noise in output
+        '--extract-flat', 'false', // Extract full metadata
+        '--user-agent', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36', // Help avoid detection
+        '--sleep-interval', '1', // Add delay between requests
+        '--max-sleep-interval', '3', // Max random delay
         url
       ];
 
@@ -166,9 +191,30 @@ class VideoDownloader {
             });
           }
         } else {
+          // Provide more user-friendly error messages
+          let userError = 'Download failed';
+          
+          if (error.includes('nsig extraction failed') || error.includes('Signature extraction failed')) {
+            userError = 'YouTube has implemented new restrictions that are currently blocking video downloads. This is a temporary issue affecting many downloaders. Please try again later or use a different video platform.';
+          } else if (error.includes('HTTP Error 403') && url.includes('youtube.com')) {
+            userError = 'YouTube is blocking this download due to anti-bot measures. Try using videos from other supported platforms like Vimeo, TikTok, or Instagram.';
+          } else if (error.includes('Video unavailable')) {
+            userError = 'This video is no longer available or has been removed.';
+          } else if (error.includes('Requested format is not available')) {
+            userError = 'The requested video quality is not available. Please try a different quality option.';
+          } else if (error.includes('Private video')) {
+            userError = 'This is a private video and cannot be downloaded.';
+          } else if (error.includes('HTTP Error 403')) {
+            userError = 'Access to this video is restricted. It may be region-blocked or require authentication.';
+          } else if (error.includes('HTTP Error 404')) {
+            userError = 'Video not found. Please check the URL and try again.';
+          } else if (error.includes('network') || error.includes('timeout')) {
+            userError = 'Network error occurred. Please check your internet connection and try again.';
+          }
+          
           resolve({
             success: false,
-            error: error || 'Download failed'
+            error: userError
           });
         }
       });
@@ -237,19 +283,20 @@ class VideoDownloader {
   }
 
   private getFormatSelector(quality: string): string {
+    // Improved format selection with YouTube-compatible fallbacks
     switch (quality) {
       case '1080p':
-        return 'best[height<=1080]';
+        return 'best[height<=1080][ext=mp4]/best[height<=1080]/worst[height>=720][ext=mp4]/worst[height>=720]/best[ext=mp4]/best';
       case '720p':
-        return 'best[height<=720]';
+        return 'best[height<=720][ext=mp4]/best[height<=720]/worst[height>=480][ext=mp4]/worst[height>=480]/best[ext=mp4]/best';
       case '480p':
-        return 'best[height<=480]';
+        return 'best[height<=480][ext=mp4]/best[height<=480]/worst[height>=360][ext=mp4]/worst[height>=360]/best[ext=mp4]/best';
       case '360p':
-        return 'best[height<=360]';
+        return 'best[height<=360][ext=mp4]/best[height<=360]/worst[ext=mp4]/worst/best';
       case 'audio':
-        return 'bestaudio/best';
+        return 'bestaudio[ext=m4a]/bestaudio[ext=mp3]/bestaudio/best';
       default:
-        return 'best';
+        return 'best[ext=mp4]/best/worst[ext=mp4]/worst';
     }
   }
 
