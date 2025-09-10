@@ -22,9 +22,6 @@ export default function Home() {
               <h1 className="text-5xl md:text-7xl font-bold bg-gradient-to-r from-purple-600 via-pink-600 to-blue-600 bg-clip-text text-transparent mb-6 animate-float">
                 Download Videos
               </h1>
-              <h2 className="text-3xl md:text-5xl font-bold text-foreground mb-6">
-                من أي منصة
-              </h2>
             </div>
             
             <div className="animate-slide-up animate-delay-200">
