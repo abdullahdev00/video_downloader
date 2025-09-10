@@ -5,17 +5,17 @@ const steps = [
   {
     icon: Link,
     title: "1. Paste URL",
-    description: "📋 Copy and paste the video URL from any supported platform"
+    description: "Copy and paste the video URL from any supported platform"
   },
   {
     icon: Play,
     title: "2. Select Quality",
-    description: "🎬 Choose your preferred video quality or audio-only option"
+    description: "Choose your preferred video quality or audio-only option"
   },
   {
     icon: Download,
     title: "3. Download",
-    description: "💾 Click download and save the video to your device"
+    description: "Click download and save the video to your device"
   }
 ]
 
@@ -34,8 +34,8 @@ export function HowItWorks() {
           </div>
           <div className="animate-slide-up animate-delay-200">
             <p className="text-xl text-muted-foreground max-w-3xl mx-auto leading-relaxed">
-              ⚡ Download videos in just three simple steps. 🎯 No registration required, 
-              💯 completely free to use.
+              Download videos in just three simple steps. No registration required, 
+              completely free to use.
             </p>
           </div>
         </div>

@@ -26,8 +26,8 @@ export default function Home() {
             
             <div className="animate-slide-up animate-delay-200">
               <p className="text-xl text-muted-foreground mb-12 max-w-3xl mx-auto leading-relaxed">
-                🚀 Free online video downloader supporting YouTube, TikTok, Instagram, Twitter, and many more platforms. 
-                ⚡ Download in multiple quality options with no registration required.
+                Free online video downloader supporting YouTube, TikTok, Instagram, Twitter, and many more platforms. 
+                Download in multiple quality options with no registration required.
               </p>
             </div>
             

@@ -52,8 +52,8 @@ export function SupportedPlatforms() {
           </div>
           <div className="animate-slide-up animate-delay-200">
             <p className="text-xl text-muted-foreground max-w-3xl mx-auto leading-relaxed">
-              🌟 Download videos from all major social media platforms and video hosting sites. 
-              🔄 More platforms are being added regularly.
+              Download videos from all major social media platforms and video hosting sites. 
+              More platforms are being added regularly.
             </p>
           </div>
         </div>
