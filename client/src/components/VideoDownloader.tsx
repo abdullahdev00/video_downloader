@@ -1,12 +1,12 @@
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Progress } from "@/components/ui/progress"
 import { Card, CardContent } from "@/components/ui/card"
-import { AlertCircle, CheckCircle, Download, Loader2 } from "lucide-react"
+import { AlertCircle, CheckCircle, Download, Loader2, ExternalLink } from "lucide-react"
 
-type DownloadStatus = "idle" | "processing" | "downloading" | "success" | "error"
+type DownloadStatus = "idle" | "processing" | "downloading" | "completed" | "error"
 
 export function VideoDownloader() {
   const [url, setUrl] = useState("")
@@ -14,6 +14,9 @@ export function VideoDownloader() {
   const [status, setStatus] = useState<DownloadStatus>("idle")
   const [progress, setProgress] = useState(0)
   const [error, setError] = useState("")
+  const [downloadId, setDownloadId] = useState<string | null>(null)
+  const [downloadUrl, setDownloadUrl] = useState<string | null>(null)
+  const [filename, setFilename] = useState<string | null>(null)
 
   const handleDownload = async () => {
     if (!url.trim()) {
@@ -24,23 +27,31 @@ export function VideoDownloader() {
     setStatus("processing")
     setError("")
     setProgress(0)
+    setDownloadId(null)
+    setDownloadUrl(null)
+    setFilename(null)
 
-    // Simulate processing
-    setTimeout(() => {
-      setStatus("downloading")
-      
-      // Simulate download progress
-      const interval = setInterval(() => {
-        setProgress(prev => {
-          if (prev >= 100) {
-            clearInterval(interval)
-            setStatus("success")
-            return 100
-          }
-          return prev + 10
-        })
-      }, 200)
-    }, 1000)
+    try {
+      // Start download
+      const response = await fetch('/api/download', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ url, quality }),
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || 'Failed to start download')
+      }
+
+      const data = await response.json()
+      setDownloadId(data.id)
+    } catch (err) {
+      setStatus("error")
+      setError(err instanceof Error ? err.message : 'Failed to start download')
+    }
   }
 
   const resetDownload = () => {
@@ -48,7 +59,43 @@ export function VideoDownloader() {
     setProgress(0)
     setError("")
     setUrl("")
+    setDownloadId(null)
+    setDownloadUrl(null)
+    setFilename(null)
   }
+
+  // Poll download status
+  useEffect(() => {
+    if (!downloadId) return
+
+    const pollStatus = async () => {
+      try {
+        const response = await fetch(`/api/download/${downloadId}`)
+        if (!response.ok) return
+
+        const download = await response.json()
+        setStatus(download.status)
+
+        if (download.status === 'downloading') {
+          // Simulate progress for downloading status
+          setProgress(prev => Math.min(prev + 5, 90))
+        } else if (download.status === 'completed') {
+          setProgress(100)
+          setDownloadUrl(`/api/download/${downloadId}/file`)
+          setFilename(download.filename)
+        } else if (download.status === 'error') {
+          setError(download.error || 'Download failed')
+        }
+      } catch (err) {
+        console.error('Failed to poll status:', err)
+      }
+    }
+
+    const interval = setInterval(pollStatus, 1000)
+    pollStatus() // Initial poll
+
+    return () => clearInterval(interval)
+  }, [downloadId])
 
   return (
     <div className="w-full max-w-2xl mx-auto space-y-6">
@@ -134,10 +181,28 @@ export function VideoDownloader() {
               </div>
             )}
 
-            {status === "success" && (
-              <div className="flex items-center gap-2 text-green-600 text-sm" data-testid="text-success">
-                <CheckCircle className="h-4 w-4" />
-                Download completed successfully!
+            {status === "completed" && (
+              <div className="space-y-3">
+                <div className="flex items-center gap-2 text-green-600 text-sm" data-testid="text-success">
+                  <CheckCircle className="h-4 w-4" />
+                  Download completed successfully!
+                </div>
+                {downloadUrl && filename && (
+                  <div className="flex items-center justify-between p-3 bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-800">
+                    <span className="text-sm font-medium text-green-800 dark:text-green-200 truncate mr-2">
+                      {filename}
+                    </span>
+                    <a
+                      href={downloadUrl}
+                      download
+                      className="flex items-center gap-1 px-3 py-1 bg-green-600 hover:bg-green-700 text-white text-sm rounded-md transition-colors"
+                      data-testid="link-download-file"
+                    >
+                      <Download className="h-3 w-3" />
+                      Download
+                    </a>
+                  </div>
+                )}
               </div>
             )}
 
@@ -160,6 +225,10 @@ export function VideoDownloader() {
                 <Button disabled className="flex-1" data-testid="button-downloading">
                   <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                   Downloading...
+                </Button>
+              ) : status === "completed" ? (
+                <Button onClick={resetDownload} className="flex-1 animate-gradient text-white border-0 shadow-lg hover:shadow-xl transition-all duration-300" data-testid="button-download-another">
+                  Download Another Video
                 </Button>
               ) : (
                 <Button onClick={resetDownload} className="flex-1 animate-gradient text-white border-0 shadow-lg hover:shadow-xl transition-all duration-300" data-testid="button-download-another">
