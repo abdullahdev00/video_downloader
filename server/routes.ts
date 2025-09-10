@@ -208,18 +208,25 @@ async function processDownload(downloadId: string, url: string, quality: string)
         filesize: result.filesize,
         completedAt: new Date()
       });
+      console.log(`Download completed successfully: ${result.filename}`);
     } else {
       // Update with error
       await storage.updateDownload(downloadId, {
         status: 'error',
         error: result.error
       });
+      console.log(`Download failed: ${result.error}`);
     }
   } catch (error) {
-    // Update with error
-    await storage.updateDownload(downloadId, {
-      status: 'error',
-      error: error instanceof Error ? error.message : 'Unknown error'
-    });
+    console.error('Download processing error:', error);
+    try {
+      // Update with error
+      await storage.updateDownload(downloadId, {
+        status: 'error',
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    } catch (updateError) {
+      console.error('Failed to update download status:', updateError);
+    }
   }
 }

@@ -6,7 +6,7 @@ import { Progress } from "@/components/ui/progress"
 import { Card, CardContent } from "@/components/ui/card"
 import { AlertCircle, CheckCircle, Download, Loader2, ExternalLink, Play, Clock, User } from "lucide-react"
 
-type DownloadStatus = "idle" | "processing" | "downloading" | "completed" | "error"
+type DownloadStatus = "idle" | "info-loading" | "info-ready" | "processing" | "downloading" | "completed" | "error"
 
 interface VideoInfo {
   title: string
@@ -32,7 +32,6 @@ export function VideoDownloader() {
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null)
   const [filename, setFilename] = useState<string | null>(null)
   const [videoInfo, setVideoInfo] = useState<VideoInfo | null>(null)
-  const [loadingInfo, setLoadingInfo] = useState(false)
   const [availableQualities, setAvailableQualities] = useState<string[]>(["720p", "1080p", "480p", "360p", "best"])
 
   const handleDownload = async () => {
@@ -84,7 +83,7 @@ export function VideoDownloader() {
     setQuality("720p")
   }
 
-  // Fetch video info when URL changes
+  // Fetch video info
   const fetchVideoInfo = async (videoUrl: string) => {
     if (!videoUrl.trim()) {
       setVideoInfo(null)
@@ -92,9 +91,6 @@ export function VideoDownloader() {
       return
     }
 
-    setLoadingInfo(true)
-    setError("")
-    
     try {
       const response = await fetch('/api/video-info', {
         method: 'POST',
@@ -126,34 +122,34 @@ export function VideoDownloader() {
           }
         }
       } else {
-        // Don't show error for video info failure, just continue with default qualities
-        console.log('Video info not available for this URL, using default quality options')
-        setVideoInfo(null)
-        setAvailableQualities(["720p", "1080p", "480p", "360p", "best"])
+        // Throw error for failed info fetch
+        throw new Error('Video information not available for this URL')
       }
     } catch (err) {
-      // Silently handle video info errors - this is expected for some videos/platforms
-      console.log('Video info fetch failed, continuing with default options:', err instanceof Error ? err.message : 'Unknown error')
-      setVideoInfo(null)
-      setAvailableQualities(["720p", "1080p", "480p", "360p", "best"])
-    } finally {
-      setLoadingInfo(false)
+      // Re-throw error to be handled by caller
+      throw new Error(err instanceof Error ? err.message : 'Failed to get video information')
     }
   }
 
-  // Debounced video info fetching
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      if (url.trim()) {
-        fetchVideoInfo(url)
-      } else {
-        setVideoInfo(null)
-        setAvailableQualities(["720p", "1080p", "480p", "360p", "best"])
-      }
-    }, 1000) // 1 second delay
+  // Handle getting video information
+  const handleGetInfo = async () => {
+    if (!url.trim()) {
+      setError("Please enter a valid video URL")
+      return
+    }
 
-    return () => clearTimeout(timer)
-  }, [url])
+    setStatus("info-loading")
+    setError("")
+    setVideoInfo(null)
+    
+    try {
+      await fetchVideoInfo(url)
+      setStatus("info-ready")
+    } catch (err) {
+      setStatus("error")
+      setError(err instanceof Error ? err.message : 'Failed to get video information')
+    }
+  }
 
   // Format duration helper
   const formatDuration = (seconds: number) => {
@@ -226,48 +222,31 @@ export function VideoDownloader() {
                   placeholder="Paste your video URL here (YouTube, TikTok, Instagram, etc.)"
                   value={url}
                   onChange={(e) => setUrl(e.target.value)}
-                  disabled={status === "processing" || status === "downloading"}
-                  className="h-12 border-2 border-purple-200 dark:border-purple-800 bg-gradient-to-r from-purple-50 to-pink-50 dark:from-purple-900/20 dark:to-pink-900/20 focus:border-purple-400 dark:focus:border-purple-600 transition-all duration-300 focus:shadow-lg text-base pr-10"
+                  disabled={status === "info-loading" || status === "processing" || status === "downloading"}
+                  className="h-12 border-2 border-purple-200 dark:border-purple-800 bg-gradient-to-r from-purple-50 to-pink-50 dark:from-purple-900/20 dark:to-pink-900/20 focus:border-purple-400 dark:focus:border-purple-600 transition-all duration-300 focus:shadow-lg text-base"
                   data-testid="input-video-url"
                 />
-                {loadingInfo && (
-                  <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
-                    <Loader2 className="h-4 w-4 animate-spin text-purple-600" />
-                  </div>
-                )}
               </div>
             </div>
 
-            {/* Video Info Preview */}
+            {/* Video Info Preview - No thumbnail, just text info */}
             {videoInfo && (
-              <Card className="bg-gradient-to-r from-purple-50 to-pink-50 dark:from-purple-900/30 dark:to-pink-900/30 border border-purple-200 dark:border-purple-800" data-testid="card-video-info">
+              <Card className="bg-gradient-to-r from-green-50 to-blue-50 dark:from-green-900/30 dark:to-blue-900/30 border border-green-200 dark:border-green-800" data-testid="card-video-info">
                 <CardContent className="p-4">
-                  <div className="flex gap-4">
-                    {videoInfo.thumbnail && (
-                      <div className="flex-shrink-0">
-                        <img 
-                          src={videoInfo.thumbnail} 
-                          alt="Video thumbnail"
-                          className="w-24 h-16 sm:w-32 sm:h-20 object-cover rounded-lg border border-purple-200 dark:border-purple-700"
-                          data-testid="img-video-thumbnail"
-                        />
-                      </div>
-                    )}
-                    <div className="flex-1 min-w-0">
-                      <h3 className="font-semibold text-foreground truncate mb-2" data-testid="text-video-title">
-                        {videoInfo.title}
-                      </h3>
-                      <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                        {videoInfo.duration > 0 && (
-                          <div className="flex items-center gap-1">
-                            <Clock className="h-3 w-3" />
-                            <span data-testid="text-video-duration">{formatDuration(videoInfo.duration)}</span>
-                          </div>
-                        )}
+                  <div className="space-y-2">
+                    <h3 className="font-semibold text-foreground" data-testid="text-video-title">
+                      {videoInfo.title}
+                    </h3>
+                    <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                      {videoInfo.duration > 0 && (
                         <div className="flex items-center gap-1">
-                          <Play className="h-3 w-3" />
-                          <span>Ready to download</span>
+                          <Clock className="h-3 w-3" />
+                          <span data-testid="text-video-duration">{formatDuration(videoInfo.duration)}</span>
                         </div>
+                      )}
+                      <div className="flex items-center gap-1">
+                        <CheckCircle className="h-3 w-3 text-green-600" />
+                        <span className="text-green-600">Information extracted successfully</span>
                       </div>
                     </div>
                   </div>
@@ -279,7 +258,7 @@ export function VideoDownloader() {
               <label htmlFor="quality" className="text-sm font-semibold text-foreground">
                 Quality Selection
               </label>
-              <Select value={quality} onValueChange={setQuality} disabled={status === "processing" || status === "downloading"}>
+              <Select value={quality} onValueChange={setQuality} disabled={status === "info-loading" || status === "processing" || status === "downloading" || status === "idle"}>
                 <SelectTrigger 
                   className="h-12 border-2 border-purple-200 dark:border-purple-800 bg-gradient-to-r from-purple-50 to-pink-50 dark:from-purple-900/20 dark:to-pink-900/20 hover:border-purple-400 dark:hover:border-purple-600 transition-all duration-300 hover:shadow-lg animate-pulse-glow"
                   data-testid="select-quality"
@@ -349,7 +328,22 @@ export function VideoDownloader() {
             )}
 
             <div className="flex gap-2">
-              {status === "idle" || status === "error" ? (
+              {/* Show Get Information button when URL is entered and status is idle */}
+              {(status === "idle" && url.trim()) ? (
+                <Button 
+                  onClick={handleGetInfo} 
+                  className="flex-1 animate-gradient text-white border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105"
+                  data-testid="button-get-info"
+                >
+                  <ExternalLink className="h-4 w-4 mr-2" />
+                  Get Information
+                </Button>
+              ) : status === "info-loading" ? (
+                <Button disabled className="flex-1" data-testid="button-info-loading">
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Getting Information...
+                </Button>
+              ) : status === "info-ready" ? (
                 <Button 
                   onClick={handleDownload} 
                   className="flex-1 animate-gradient text-white border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105"
@@ -372,9 +366,13 @@ export function VideoDownloader() {
                 <Button onClick={resetDownload} className="flex-1 animate-gradient text-white border-0 shadow-lg hover:shadow-xl transition-all duration-300" data-testid="button-download-another">
                   Download Another Video
                 </Button>
+              ) : status === "error" ? (
+                <Button onClick={resetDownload} className="flex-1 animate-gradient text-white border-0 shadow-lg hover:shadow-xl transition-all duration-300" data-testid="button-try-again">
+                  Try Again
+                </Button>
               ) : (
-                <Button onClick={resetDownload} className="flex-1 animate-gradient text-white border-0 shadow-lg hover:shadow-xl transition-all duration-300" data-testid="button-download-another">
-                  Download Another Video
+                <Button disabled className="flex-1 opacity-50" data-testid="button-disabled">
+                  Enter Video URL
                 </Button>
               )}
             </div>

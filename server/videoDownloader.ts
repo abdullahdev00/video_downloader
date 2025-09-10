@@ -163,6 +163,11 @@ class VideoDownloader {
       });
 
       ytdlp.on('close', async (code) => {
+        console.log(`yt-dlp process finished with code: ${code}`);
+        console.log('yt-dlp stdout:', stdoutBuffer);
+        console.log('yt-dlp stderr:', error);
+        console.log('Detected files:', detectedFiles);
+        
         if (code === 0) {
           try {
             // Find the actual downloaded file using multiple methods
@@ -170,6 +175,7 @@ class VideoDownloader {
             
             if (downloadedFile) {
               const stats = await fs.stat(downloadedFile);
+              console.log(`Successfully downloaded file: ${downloadedFile} (${stats.size} bytes)`);
               resolve({
                 success: true,
                 filename: downloadedFile.split('/').pop() || '',
@@ -177,6 +183,7 @@ class VideoDownloader {
                 filesize: stats.size
               });
             } else {
+              console.error('Could not locate downloaded file after successful yt-dlp execution');
               resolve({
                 success: false,
                 error: 'Could not locate downloaded file'
