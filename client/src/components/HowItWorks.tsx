@@ -4,47 +4,59 @@ import { Link, Download, Play } from "lucide-react"
 const steps = [
   {
     icon: Link,
-    title: "Paste URL",
-    description: "Copy and paste the video URL from any supported platform"
+    title: "1. Paste URL",
+    description: "📋 Copy and paste the video URL from any supported platform"
   },
   {
     icon: Play,
-    title: "Select Quality",
-    description: "Choose your preferred video quality or audio-only option"
+    title: "2. Select Quality",
+    description: "🎬 Choose your preferred video quality or audio-only option"
   },
   {
     icon: Download,
-    title: "Download",
-    description: "Click download and save the video to your device"
+    title: "3. Download",
+    description: "💾 Click download and save the video to your device"
   }
 ]
 
 export function HowItWorks() {
   return (
-    <section id="how-it-works" className="py-16 bg-muted/30">
-      <div className="container mx-auto px-4">
-        <div className="text-center mb-12">
-          <h2 className="text-3xl font-bold text-foreground mb-4">
-            How It Works
-          </h2>
-          <p className="text-muted-foreground max-w-2xl mx-auto">
-            Download videos in just three simple steps. No registration required, 
-            completely free to use.
-          </p>
+    <section id="how-it-works" className="py-20 bg-gradient-to-br from-muted/20 via-muted/30 to-muted/20 relative overflow-hidden">
+      <div className="absolute inset-0 opacity-10">
+        <div className="absolute inset-0 animate-gradient"></div>
+      </div>
+      <div className="container mx-auto px-4 relative z-10">
+        <div className="text-center mb-16">
+          <div className="animate-slide-up">
+            <h2 className="text-4xl md:text-5xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent mb-6">
+              How It Works
+            </h2>
+          </div>
+          <div className="animate-slide-up animate-delay-200">
+            <p className="text-xl text-muted-foreground max-w-3xl mx-auto leading-relaxed">
+              ⚡ Download videos in just three simple steps. 🎯 No registration required, 
+              💯 completely free to use.
+            </p>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
           {steps.map((step, index) => (
-            <div key={step.title} className="text-center" data-testid={`step-${index + 1}`}>
-              <Card className="hover-elevate">
-                <CardContent className="p-8">
-                  <div className="inline-flex items-center justify-center w-16 h-16 bg-primary rounded-full text-primary-foreground mb-4">
-                    <step.icon className="h-8 w-8" />
+            <div 
+              key={step.title} 
+              className={`text-center animate-bounce-in`}
+              style={{ animationDelay: `${index * 0.2}s` }}
+              data-testid={`step-${index + 1}`}
+            >
+              <Card className="hover-elevate hover:shadow-2xl transition-all duration-500 hover:scale-105 backdrop-blur-sm bg-card/80">
+                <CardContent className="p-10">
+                  <div className="inline-flex items-center justify-center w-20 h-20 animate-gradient rounded-full text-white mb-6 animate-float" style={{ animationDelay: `${index * 0.3}s` }}>
+                    <step.icon className="h-10 w-10" />
                   </div>
-                  <h3 className="text-xl font-semibold text-foreground mb-2">
+                  <h3 className="text-2xl font-bold text-foreground mb-4">
                     {step.title}
                   </h3>
-                  <p className="text-muted-foreground text-sm">
+                  <p className="text-muted-foreground leading-relaxed">
                     {step.description}
                   </p>
                 </CardContent>

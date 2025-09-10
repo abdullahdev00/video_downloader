@@ -52,8 +52,8 @@ export function VideoDownloader() {
 
   return (
     <div className="w-full max-w-2xl mx-auto space-y-6">
-      <Card>
-        <CardContent className="p-6">
+      <Card className="backdrop-blur-sm bg-card/80 border-2 animate-pulse-glow hover:shadow-2xl transition-all duration-500">
+        <CardContent className="p-8">
           <div className="space-y-4">
             <div className="space-y-2">
               <label htmlFor="video-url" className="text-sm font-medium">
@@ -116,7 +116,7 @@ export function VideoDownloader() {
               {status === "idle" || status === "error" ? (
                 <Button 
                   onClick={handleDownload} 
-                  className="flex-1"
+                  className="flex-1 animate-gradient text-white border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105"
                   data-testid="button-download"
                 >
                   <Download className="h-4 w-4 mr-2" />
@@ -133,7 +133,7 @@ export function VideoDownloader() {
                   Downloading...
                 </Button>
               ) : (
-                <Button onClick={resetDownload} className="flex-1" data-testid="button-download-another">
+                <Button onClick={resetDownload} className="flex-1 animate-gradient text-white border-0 shadow-lg hover:shadow-xl transition-all duration-300" data-testid="button-download-another">
                   Download Another Video
                 </Button>
               )}
