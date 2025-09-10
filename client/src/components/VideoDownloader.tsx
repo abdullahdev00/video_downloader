@@ -56,34 +56,78 @@ export function VideoDownloader() {
         <CardContent className="p-8">
           <div className="space-y-4">
             <div className="space-y-2">
-              <label htmlFor="video-url" className="text-sm font-medium">
-                Video URL
+              <label htmlFor="video-url" className="text-sm font-semibold text-foreground">
+                🔗 Video URL
               </label>
               <Input
                 id="video-url"
                 type="url"
-                placeholder="Paste your video URL here (YouTube, TikTok, Instagram, etc.)"
+                placeholder="✨ Paste your video URL here (YouTube, TikTok, Instagram, etc.)"
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
                 disabled={status === "processing" || status === "downloading"}
+                className="h-12 border-2 border-purple-200 dark:border-purple-800 bg-gradient-to-r from-purple-50 to-pink-50 dark:from-purple-900/20 dark:to-pink-900/20 focus:border-purple-400 dark:focus:border-purple-600 transition-all duration-300 focus:shadow-lg text-base"
                 data-testid="input-video-url"
               />
             </div>
 
             <div className="space-y-2">
-              <label htmlFor="quality" className="text-sm font-medium">
-                Quality
+              <label htmlFor="quality" className="text-sm font-semibold text-foreground">
+                ⚡ Quality Selection
               </label>
               <Select value={quality} onValueChange={setQuality} disabled={status === "processing" || status === "downloading"}>
-                <SelectTrigger data-testid="select-quality">
-                  <SelectValue placeholder="Select quality" />
+                <SelectTrigger 
+                  className="h-12 border-2 border-purple-200 dark:border-purple-800 bg-gradient-to-r from-purple-50 to-pink-50 dark:from-purple-900/20 dark:to-pink-900/20 hover:border-purple-400 dark:hover:border-purple-600 transition-all duration-300 hover:shadow-lg animate-pulse-glow"
+                  data-testid="select-quality"
+                >
+                  <SelectValue placeholder="🎬 Choose video quality" />
                 </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="1080p">1080p (Full HD)</SelectItem>
-                  <SelectItem value="720p">720p (HD)</SelectItem>
-                  <SelectItem value="480p">480p (SD)</SelectItem>
-                  <SelectItem value="360p">360p (Low)</SelectItem>
-                  <SelectItem value="audio">Audio Only</SelectItem>
+                <SelectContent className="border-2 border-purple-200 dark:border-purple-800 bg-gradient-to-br from-white to-purple-50 dark:from-gray-900 dark:to-purple-900/20 backdrop-blur-sm">
+                  <SelectItem value="1080p" className="cursor-pointer hover:bg-purple-100 dark:hover:bg-purple-900/30 transition-colors duration-200 py-3">
+                    <div className="flex items-center gap-3">
+                      <span className="text-lg">🎯</span>
+                      <div>
+                        <div className="font-semibold">1080p (Full HD)</div>
+                        <div className="text-xs text-muted-foreground">Best quality, larger file</div>
+                      </div>
+                    </div>
+                  </SelectItem>
+                  <SelectItem value="720p" className="cursor-pointer hover:bg-purple-100 dark:hover:bg-purple-900/30 transition-colors duration-200 py-3">
+                    <div className="flex items-center gap-3">
+                      <span className="text-lg">⭐</span>
+                      <div>
+                        <div className="font-semibold">720p (HD)</div>
+                        <div className="text-xs text-muted-foreground">Good quality, balanced size</div>
+                      </div>
+                    </div>
+                  </SelectItem>
+                  <SelectItem value="480p" className="cursor-pointer hover:bg-purple-100 dark:hover:bg-purple-900/30 transition-colors duration-200 py-3">
+                    <div className="flex items-center gap-3">
+                      <span className="text-lg">📱</span>
+                      <div>
+                        <div className="font-semibold">480p (SD)</div>
+                        <div className="text-xs text-muted-foreground">Mobile friendly, smaller file</div>
+                      </div>
+                    </div>
+                  </SelectItem>
+                  <SelectItem value="360p" className="cursor-pointer hover:bg-purple-100 dark:hover:bg-purple-900/30 transition-colors duration-200 py-3">
+                    <div className="flex items-center gap-3">
+                      <span className="text-lg">💾</span>
+                      <div>
+                        <div className="font-semibold">360p (Low)</div>
+                        <div className="text-xs text-muted-foreground">Fast download, smallest file</div>
+                      </div>
+                    </div>
+                  </SelectItem>
+                  <SelectItem value="audio" className="cursor-pointer hover:bg-purple-100 dark:hover:bg-purple-900/30 transition-colors duration-200 py-3">
+                    <div className="flex items-center gap-3">
+                      <span className="text-lg">🎵</span>
+                      <div>
+                        <div className="font-semibold">Audio Only</div>
+                        <div className="text-xs text-muted-foreground">Music extraction, audio file</div>
+                      </div>
+                    </div>
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
