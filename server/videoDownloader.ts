@@ -88,7 +88,7 @@ class VideoDownloader {
                   format_id: f.format_id,
                   ext: f.ext,
                   filesize: f.filesize
-                })).filter(f => f.quality !== 'unknown').slice(0, 5) || [] // Limit to 5 quality options
+                })).filter((f: any) => f.quality !== 'unknown').slice(0, 5) || [] // Limit to 5 quality options
               });
             } else {
               reject(new Error('No valid video info found'));
