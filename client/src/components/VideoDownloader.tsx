@@ -111,7 +111,7 @@ export function VideoDownloader() {
         // Extract available qualities from formats
         if (info.formats && info.formats.length > 0) {
           const qualitySet = new Set(info.formats.map((f: VideoFormat) => f.quality))
-          const qualities = Array.from(qualitySet).filter(q => q && q !== 'unknown')
+          const qualities = Array.from(qualitySet).filter((q): q is string => typeof q === 'string' && q !== 'unknown')
           
           // Add standard fallback qualities
           const allQualitySet = new Set([...qualities, "720p", "1080p", "480p", "360p", "best"])
@@ -127,11 +127,13 @@ export function VideoDownloader() {
         }
       } else {
         // Don't show error for video info failure, just continue with default qualities
+        console.log('Video info not available for this URL, using default quality options')
         setVideoInfo(null)
         setAvailableQualities(["720p", "1080p", "480p", "360p", "best"])
       }
     } catch (err) {
-      // Silently handle video info errors
+      // Silently handle video info errors - this is expected for some videos/platforms
+      console.log('Video info fetch failed, continuing with default options:', err instanceof Error ? err.message : 'Unknown error')
       setVideoInfo(null)
       setAvailableQualities(["720p", "1080p", "480p", "360p", "best"])
     } finally {
