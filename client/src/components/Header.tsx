@@ -1,5 +1,6 @@
 import { Download } from "lucide-react"
 import { ThemeToggle } from "./ThemeToggle"
+import { SmoothScrollLink } from "./SmoothScroll"
 
 export function Header() {
   return (
@@ -14,20 +15,20 @@ export function Header() {
           </h1>
         </div>
         <nav className="flex items-center gap-6">
-          <a
+          <SmoothScrollLink
             href="#how-it-works"
             className="text-sm font-medium text-muted-foreground hover:text-primary transition-all duration-300 hover:scale-105"
             data-testid="link-how-it-works"
           >
             How it works
-          </a>
-          <a
+          </SmoothScrollLink>
+          <SmoothScrollLink
             href="#supported"
             className="text-sm font-medium text-muted-foreground hover:text-primary transition-all duration-300 hover:scale-105"
             data-testid="link-supported"
           >
             Supported sites
-          </a>
+          </SmoothScrollLink>
           <div className="animate-float animate-delay-100">
             <ThemeToggle />
           </div>
