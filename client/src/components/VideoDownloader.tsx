@@ -229,26 +229,38 @@ export function VideoDownloader() {
               </div>
             </div>
 
-            {/* Video Info Preview - No thumbnail, just text info */}
+            {/* Video Info Preview - Thumbnail on right, title and info next to it */}
             {videoInfo && (
               <Card className="bg-gradient-to-r from-green-50 to-blue-50 dark:from-green-900/30 dark:to-blue-900/30 border border-green-200 dark:border-green-800" data-testid="card-video-info">
                 <CardContent className="p-4">
-                  <div className="space-y-2">
-                    <h3 className="font-semibold text-foreground" data-testid="text-video-title">
-                      {videoInfo.title}
-                    </h3>
-                    <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                      {videoInfo.duration > 0 && (
+                  <div className="flex gap-4">
+                    <div className="flex-1 min-w-0">
+                      <h3 className="font-semibold text-foreground mb-2" data-testid="text-video-title">
+                        {videoInfo.title}
+                      </h3>
+                      <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                        {videoInfo.duration > 0 && (
+                          <div className="flex items-center gap-1">
+                            <Clock className="h-3 w-3" />
+                            <span data-testid="text-video-duration">{formatDuration(videoInfo.duration)}</span>
+                          </div>
+                        )}
                         <div className="flex items-center gap-1">
-                          <Clock className="h-3 w-3" />
-                          <span data-testid="text-video-duration">{formatDuration(videoInfo.duration)}</span>
+                          <CheckCircle className="h-3 w-3 text-green-600" />
+                          <span className="text-green-600">Ready to download</span>
                         </div>
-                      )}
-                      <div className="flex items-center gap-1">
-                        <CheckCircle className="h-3 w-3 text-green-600" />
-                        <span className="text-green-600">Information extracted successfully</span>
                       </div>
                     </div>
+                    {videoInfo.thumbnail && (
+                      <div className="flex-shrink-0">
+                        <img 
+                          src={videoInfo.thumbnail} 
+                          alt="Video thumbnail"
+                          className="w-24 h-16 sm:w-32 sm:h-20 object-cover rounded-lg border border-green-200 dark:border-green-700"
+                          data-testid="img-video-thumbnail"
+                        />
+                      </div>
+                    )}
                   </div>
                 </CardContent>
               </Card>

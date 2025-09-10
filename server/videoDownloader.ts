@@ -115,16 +115,8 @@ class VideoDownloader {
         '--format', formatSelector,
         '--output', outputPath,
         '--no-playlist',
-        '--embed-thumbnail',
-        '--add-metadata',
         '--restrict-filenames', // Ensures safe filename characters
-        // Removed --no-check-certificate for security (TLS verification is important)
-        '--ignore-errors', // Continue on non-fatal errors
         '--no-warnings', // Reduce noise in output
-        '--extract-flat', 'false', // Extract full metadata
-        '--user-agent', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36', // Help avoid detection
-        '--sleep-interval', '1', // Add delay between requests
-        '--max-sleep-interval', '3', // Max random delay
         url
       ];
 
@@ -289,20 +281,22 @@ class VideoDownloader {
   }
 
   private getFormatSelector(quality: string): string {
-    // Improved format selection with YouTube-compatible fallbacks
+    // Simplified format selection that works reliably
     switch (quality) {
       case '1080p':
-        return 'best[height<=1080][ext=mp4]/best[height<=1080]/worst[height>=720][ext=mp4]/worst[height>=720]/best[ext=mp4]/best';
+        return 'best[height<=1080]/best';
       case '720p':
-        return 'best[height<=720][ext=mp4]/best[height<=720]/worst[height>=480][ext=mp4]/worst[height>=480]/best[ext=mp4]/best';
+        return 'best[height<=720]/best';
       case '480p':
-        return 'best[height<=480][ext=mp4]/best[height<=480]/worst[height>=360][ext=mp4]/worst[height>=360]/best[ext=mp4]/best';
+        return 'best[height<=480]/best';
       case '360p':
-        return 'best[height<=360][ext=mp4]/best[height<=360]/worst[ext=mp4]/worst/best';
+        return 'best[height<=360]/best';
       case 'audio':
-        return 'bestaudio[ext=m4a]/bestaudio[ext=mp3]/bestaudio/best';
+        return 'bestaudio/best';
+      case 'best':
+        return 'best';
       default:
-        return 'best[ext=mp4]/best/worst[ext=mp4]/worst';
+        return 'best';
     }
   }
 
