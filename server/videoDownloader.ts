@@ -118,6 +118,8 @@ class VideoDownloader {
       // Enhanced args for better platform support
       const args = [
         '--format', formatSelector,
+        '--recode-video', 'mp4',
+        '--postprocessor-args', 'ffmpeg:-c:v libx264 -c:a aac -movflags +faststart',
         '--output', outputPath,
         '--no-playlist',
         '--restrict-filenames',
@@ -291,22 +293,22 @@ class VideoDownloader {
   }
 
   private getFormatSelector(quality: string): string {
-    // Simplified format selector that works with all platforms
+    // Format selector that prefers MP4 with standard codecs for better Windows compatibility
     switch (quality) {
       case '1080p':
-        return 'best[height<=1080]/best';
+        return 'best[height<=1080][ext=mp4][vcodec^=avc1]/best[height<=1080][ext=mp4]/best[height<=1080]/best';
       case '720p':
-        return 'best[height<=720]/best';  
+        return 'best[height<=720][ext=mp4][vcodec^=avc1]/best[height<=720][ext=mp4]/best[height<=720]/best';  
       case '480p':
-        return 'best[height<=480]/best';
+        return 'best[height<=480][ext=mp4][vcodec^=avc1]/best[height<=480][ext=mp4]/best[height<=480]/best';
       case '360p':
-        return 'best[height<=360]/best';
+        return 'best[height<=360][ext=mp4][vcodec^=avc1]/best[height<=360][ext=mp4]/best[height<=360]/best';
       case '144p':
-        return 'worst[height>=144]/worst';
+        return 'worst[height>=144][ext=mp4][vcodec^=avc1]/worst[height>=144][ext=mp4]/worst[height>=144]/worst';
       case 'audio':
-        return 'bestaudio/best';
+        return 'bestaudio[ext=m4a]/bestaudio/best';
       default:
-        return 'best';
+        return 'best[ext=mp4][vcodec^=avc1]/best[ext=mp4]/best';
     }
   }
 
