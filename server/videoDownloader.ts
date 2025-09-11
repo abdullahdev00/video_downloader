@@ -118,8 +118,6 @@ class VideoDownloader {
       // Enhanced args for better platform support
       const args = [
         '--format', formatSelector,
-        '--recode-video', 'mp4',
-        '--postprocessor-args', 'ffmpeg:-c:v libx264 -c:a aac -movflags +faststart',
         '--output', outputPath,
         '--no-playlist',
         '--restrict-filenames',
@@ -178,12 +176,14 @@ class VideoDownloader {
             const downloadedFile = await this.findDownloadedFile(uniqueId, detectedFiles);
             
             if (downloadedFile) {
-              const stats = await fs.stat(downloadedFile);
-              console.log(`Successfully downloaded file: ${downloadedFile} (${stats.size} bytes)`);
+              // Check if transcoding is needed for Windows compatibility
+              const transcodedFile = await this.ensureWindowsCompatibility(downloadedFile);
+              const stats = await fs.stat(transcodedFile);
+              console.log(`Successfully downloaded file: ${transcodedFile} (${stats.size} bytes)`);
               resolve({
                 success: true,
-                filename: downloadedFile.split('/').pop() || '',
-                filepath: downloadedFile,
+                filename: transcodedFile.split('/').pop() || '',
+                filepath: transcodedFile,
                 filesize: stats.size
               });
             } else {
@@ -309,6 +309,342 @@ class VideoDownloader {
         return 'bestaudio[ext=m4a]/bestaudio/best';
       default:
         return 'best[ext=mp4][vcodec^=avc1]/best[ext=mp4]/best';
+    }
+  }
+
+  /**
+   * Ensures Windows compatibility by checking video codec and container format
+   */
+  private async ensureWindowsCompatibility(filepath: string): Promise<string> {
+    try {
+      // Check video codec and container format
+      const codecInfo = await this.getVideoCodec(filepath);
+      const containerInfo = await this.getContainerFormat(filepath);
+      
+      console.log(`Video codec: ${codecInfo}, Container: ${containerInfo}`);
+      
+      // Check if this is audio-only file
+      const isAudioOnly = await this.isAudioOnlyFile(filepath);
+      
+      if (isAudioOnly) {
+        console.log('Audio-only file detected - handling separately');
+        return await this.ensureAudioCompatibility(filepath);
+      }
+      
+      // Generate safe MP4 output path (never same as input)
+      const basePath = filepath.replace(/\.[^.]*$/, '');
+      const tempMp4Path = `${basePath}.win.mp4`;
+      
+      // Determine if processing is needed
+      const needsTranscode = codecInfo !== 'h264';
+      const needsRemux = containerInfo !== 'mp4' && !needsTranscode;
+      
+      if (needsTranscode) {
+        console.log('Transcoding to H.264/AAC MP4 for Windows compatibility...');
+        const result = await this.transcodeToH264(filepath, tempMp4Path);
+        await this.verifyWindowsCompatibility(result);
+        return result;
+      } else if (needsRemux) {
+        console.log('Remuxing to MP4 container for Windows compatibility...');
+        const result = await this.remuxToMp4(filepath, tempMp4Path);
+        await this.verifyWindowsCompatibility(result);
+        return result;
+      } else if (!filepath.endsWith('.mp4')) {
+        // Already H.264 + MP4 container but wrong extension
+        await fs.rename(filepath, tempMp4Path);
+        return tempMp4Path;
+      }
+      
+      return filepath;
+    } catch (error) {
+      console.error('Error ensuring Windows compatibility:', error);
+      throw new Error(`Failed to ensure Windows compatibility: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+  }
+
+  /**
+   * Get video codec using ffprobe
+   */
+  private async getVideoCodec(filepath: string): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const ffprobe = spawn('ffprobe', [
+        '-v', 'quiet',
+        '-select_streams', 'v:0',
+        '-show_entries', 'stream=codec_name',
+        '-of', 'csv=s=x:p=0',
+        filepath
+      ]);
+
+      let output = '';
+      ffprobe.stdout.on('data', (data) => {
+        output += data.toString();
+      });
+
+      ffprobe.on('close', (code) => {
+        if (code === 0) {
+          resolve(output.trim());
+        } else {
+          reject(new Error(`ffprobe failed with code ${code}`));
+        }
+      });
+    });
+  }
+
+  /**
+   * Get container format using ffprobe
+   */
+  private async getContainerFormat(filepath: string): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const ffprobe = spawn('ffprobe', [
+        '-v', 'quiet',
+        '-show_entries', 'format=format_name',
+        '-of', 'csv=s=x:p=0',
+        filepath
+      ]);
+
+      let output = '';
+      ffprobe.stdout.on('data', (data) => {
+        output += data.toString();
+      });
+
+      ffprobe.on('close', (code) => {
+        if (code === 0) {
+          const format = output.trim().toLowerCase();
+          // Extract main container format
+          if (format.includes('mp4')) {
+            resolve('mp4');
+          } else if (format.includes('webm')) {
+            resolve('webm');
+          } else if (format.includes('mkv') || format.includes('matroska')) {
+            resolve('mkv');
+          } else {
+            resolve(format.split(',')[0]);
+          }
+        } else {
+          reject(new Error(`ffprobe failed with code ${code}`));
+        }
+      });
+    });
+  }
+
+  /**
+   * Transcode video to H.264/AAC MP4 for Windows compatibility
+   */
+  private async transcodeToH264(inputFile: string, outputFile: string): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const ffmpeg = spawn('ffmpeg', [
+        '-i', inputFile,
+        '-c:v', 'libx264',
+        '-preset', 'medium', 
+        '-crf', '20',
+        '-pix_fmt', 'yuv420p',
+        '-profile:v', 'high',
+        '-level', '4.1',
+        '-c:a', 'aac',
+        '-b:a', '192k',
+        '-movflags', '+faststart',
+        '-map', '0',
+        '-sn', // no subtitles
+        '-y', // overwrite output
+        outputFile
+      ]);
+
+      let errorOutput = '';
+      ffmpeg.stderr.on('data', (data) => {
+        errorOutput += data.toString();
+      });
+
+      ffmpeg.on('close', async (code) => {
+        if (code === 0) {
+          try {
+            // Remove original file and return MP4 path
+            await fs.unlink(inputFile);
+            resolve(outputFile);
+          } catch (error) {
+            reject(new Error(`File cleanup failed: ${error}`));
+          }
+        } else {
+          console.error('ffmpeg transcoding failed:', errorOutput);
+          reject(new Error(`Transcoding failed: ${errorOutput.slice(-200)}`));
+        }
+      });
+    });
+  }
+
+  /**
+   * Remux video to MP4 container (when codec is already H.264)
+   */
+  private async remuxToMp4(inputFile: string, outputFile: string): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const ffmpeg = spawn('ffmpeg', [
+        '-i', inputFile,
+        '-c:v', 'copy', // copy video stream
+        '-c:a', 'aac',   // re-encode audio to AAC
+        '-b:a', '192k',
+        '-movflags', '+faststart',
+        '-map', '0',
+        '-sn', // no subtitles
+        '-y', // overwrite output
+        outputFile
+      ]);
+
+      let errorOutput = '';
+      ffmpeg.stderr.on('data', (data) => {
+        errorOutput += data.toString();
+      });
+
+      ffmpeg.on('close', async (code) => {
+        if (code === 0) {
+          try {
+            // Remove original file and return MP4 path
+            await fs.unlink(inputFile);
+            resolve(outputFile);
+          } catch (error) {
+            reject(new Error(`File cleanup failed: ${error}`));
+          }
+        } else {
+          console.error('ffmpeg remuxing failed:', errorOutput);
+          reject(new Error(`Remuxing failed: ${errorOutput.slice(-200)}`));
+        }
+      });
+    });
+  }
+
+  /**
+   * Check if file is audio-only
+   */
+  private async isAudioOnlyFile(filepath: string): Promise<boolean> {
+    return new Promise((resolve, reject) => {
+      const ffprobe = spawn('ffprobe', [
+        '-v', 'quiet',
+        '-show_entries', 'stream=codec_type',
+        '-of', 'csv=s=x:p=0',
+        filepath
+      ]);
+
+      let output = '';
+      ffprobe.stdout.on('data', (data) => {
+        output += data.toString();
+      });
+
+      ffprobe.on('close', (code) => {
+        if (code === 0) {
+          const streams = output.trim().split('\n');
+          const hasVideo = streams.some(stream => stream.includes('video'));
+          resolve(!hasVideo);
+        } else {
+          reject(new Error(`ffprobe failed with code ${code}`));
+        }
+      });
+    });
+  }
+
+  /**
+   * Ensure audio compatibility for audio-only files
+   */
+  private async ensureAudioCompatibility(filepath: string): Promise<string> {
+    const audioCodec = await this.getAudioCodec(filepath);
+    console.log(`Audio codec detected: ${audioCodec}`);
+    
+    if (audioCodec === 'aac') {
+      // Already AAC - just ensure correct extension
+      const m4aPath = filepath.replace(/\.[^.]*$/, '.m4a');
+      if (!filepath.endsWith('.m4a')) {
+        await fs.rename(filepath, m4aPath);
+      }
+      return m4aPath;
+    } else {
+      // Convert to AAC
+      const m4aPath = filepath.replace(/\.[^.]*$/, '.m4a');
+      return await this.convertToAAC(filepath, m4aPath);
+    }
+  }
+
+  /**
+   * Get audio codec using ffprobe
+   */
+  private async getAudioCodec(filepath: string): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const ffprobe = spawn('ffprobe', [
+        '-v', 'quiet',
+        '-select_streams', 'a:0',
+        '-show_entries', 'stream=codec_name',
+        '-of', 'csv=s=x:p=0',
+        filepath
+      ]);
+
+      let output = '';
+      ffprobe.stdout.on('data', (data) => {
+        output += data.toString();
+      });
+
+      ffprobe.on('close', (code) => {
+        if (code === 0) {
+          resolve(output.trim());
+        } else {
+          reject(new Error(`ffprobe failed with code ${code}`));
+        }
+      });
+    });
+  }
+
+  /**
+   * Convert audio to AAC format
+   */
+  private async convertToAAC(inputFile: string, outputFile: string): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const ffmpeg = spawn('ffmpeg', [
+        '-i', inputFile,
+        '-vn', // no video
+        '-c:a', 'aac',
+        '-b:a', '192k',
+        '-y', // overwrite output
+        outputFile
+      ]);
+
+      let errorOutput = '';
+      ffmpeg.stderr.on('data', (data) => {
+        errorOutput += data.toString();
+      });
+
+      ffmpeg.on('close', async (code) => {
+        if (code === 0) {
+          try {
+            await fs.unlink(inputFile);
+            resolve(outputFile);
+          } catch (error) {
+            reject(new Error(`File cleanup failed: ${error}`));
+          }
+        } else {
+          console.error('ffmpeg audio conversion failed:', errorOutput);
+          reject(new Error(`Audio conversion failed: ${errorOutput.slice(-200)}`));
+        }
+      });
+    });
+  }
+
+  /**
+   * Verify that the final file is Windows compatible
+   */
+  private async verifyWindowsCompatibility(filepath: string): Promise<void> {
+    if (filepath.endsWith('.m4a')) {
+      // Audio file verification
+      const audioCodec = await this.getAudioCodec(filepath);
+      if (audioCodec !== 'aac') {
+        throw new Error(`Audio verification failed - codec: ${audioCodec}, expected: aac`);
+      }
+      console.log('✓ Windows compatibility verified: AAC audio');
+    } else {
+      // Video file verification
+      const codec = await this.getVideoCodec(filepath);
+      const container = await this.getContainerFormat(filepath);
+      const audioCodec = await this.getAudioCodec(filepath);
+      
+      if (codec !== 'h264' || container !== 'mp4' || audioCodec !== 'aac') {
+        throw new Error(`Verification failed - video: ${codec}, container: ${container}, audio: ${audioCodec}`);
+      }
+      
+      console.log('✓ Windows compatibility verified: H.264/AAC/MP4');
     }
   }
 
