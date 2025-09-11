@@ -4,8 +4,8 @@ import { Link, Download, Play } from "lucide-react"
 const steps = [
   {
     icon: Link,
-    title: "1. Paste URL",
-    description: "Copy and paste the video URL from any supported platform"
+    title: "1. Enter URL",
+    description: "Enter the video URL from any supported platform"
   },
   {
     icon: Play,

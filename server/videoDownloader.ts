@@ -204,8 +204,8 @@ class VideoDownloader {
           
           if (error.includes('nsig extraction failed') || error.includes('Signature extraction failed')) {
             userError = 'YouTube has implemented new restrictions that are currently blocking video downloads. This is a temporary issue affecting many downloaders. Please try again later or use a different video platform.';
-          } else if (error.includes('HTTP Error 403') && url.includes('youtube.com')) {
-            userError = 'YouTube is blocking this download due to anti-bot measures. Try using videos from other supported platforms like Vimeo, TikTok, or Instagram.';
+          } else if (error.includes('HTTP Error 403') && (url.includes('youtube.com') || url.includes('youtu.be'))) {
+            userError = 'YouTube videos cannot be downloaded due to platform restrictions. Please try TikTok, Instagram, or other supported platforms.';
           } else if (error.includes('Video unavailable')) {
             userError = 'This video is no longer available or has been removed.';
           } else if (error.includes('Requested format is not available')) {
