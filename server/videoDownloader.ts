@@ -114,12 +114,19 @@ class VideoDownloader {
 
     return new Promise((resolve) => {
       const formatSelector = this.getFormatSelector(quality);
+      
+      // Enhanced args for better platform support
       const args = [
         '--format', formatSelector,
         '--output', outputPath,
         '--no-playlist',
-        '--restrict-filenames', // Ensures safe filename characters
-        '--no-warnings', // Reduce noise in output
+        '--restrict-filenames',
+        '--no-warnings',
+        '--extractor-retries', '3',
+        '--fragment-retries', '3',
+        '--retry-sleep', '1',
+        '--user-agent', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        '--referer', url,
         url
       ];
 
@@ -284,18 +291,18 @@ class VideoDownloader {
   }
 
   private getFormatSelector(quality: string): string {
-    // Quality selector that actually enforces the selected quality
+    // Simplified format selector that works with all platforms
     switch (quality) {
       case '1080p':
-        return 'best[height<=1080][height>=720]/best[height<=1080]/best';
+        return 'best[height<=1080]/best';
       case '720p':
-        return 'best[height<=720][height>=480]/best[height<=720]/best';
+        return 'best[height<=720]/best';  
       case '480p':
-        return 'best[height<=480][height>=360]/best[height<=480]/best';
+        return 'best[height<=480]/best';
       case '360p':
-        return 'best[height<=360][height>=240]/best[height<=360]/best';
+        return 'best[height<=360]/best';
       case '144p':
-        return 'best[height=144]/best[height<=144]/best[height<=240]/worst';
+        return 'worst[height>=144]/worst';
       case 'audio':
         return 'bestaudio/best';
       default:
