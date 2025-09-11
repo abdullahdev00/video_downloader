@@ -32,7 +32,7 @@ export function VideoDownloader() {
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null)
   const [filename, setFilename] = useState<string | null>(null)
   const [videoInfo, setVideoInfo] = useState<VideoInfo | null>(null)
-  const [availableQualities, setAvailableQualities] = useState<string[]>(["720p", "1080p", "480p", "360p", "best"])
+  const [availableQualities, setAvailableQualities] = useState<string[]>(["1080p", "720p", "480p", "360p", "144p", "audio"])
 
   const handleDownload = async () => {
     if (!url.trim()) {
@@ -79,7 +79,7 @@ export function VideoDownloader() {
     setDownloadUrl(null)
     setFilename(null)
     setVideoInfo(null)
-    setAvailableQualities(["720p", "1080p", "480p", "360p", "best"])
+    setAvailableQualities(["1080p", "720p", "480p", "360p", "144p", "audio"])
     setQuality("720p")
   }
 
@@ -87,7 +87,7 @@ export function VideoDownloader() {
   const fetchVideoInfo = async (videoUrl: string) => {
     if (!videoUrl.trim()) {
       setVideoInfo(null)
-      setAvailableQualities(["720p", "1080p", "480p", "360p", "best"])
+      setAvailableQualities(["1080p", "720p", "480p", "360p", "144p", "audio"])
       return
     }
 
@@ -110,7 +110,7 @@ export function VideoDownloader() {
           const qualities = Array.from(qualitySet).filter((q): q is string => typeof q === 'string' && q !== 'unknown')
           
           // Add standard fallback qualities
-          const allQualitySet = new Set([...qualities, "720p", "1080p", "480p", "360p", "best"])
+          const allQualitySet = new Set([...qualities, "1080p", "720p", "480p", "360p", "144p", "audio"])
           const allQualities = Array.from(allQualitySet)
           setAvailableQualities(allQualities)
           
@@ -166,8 +166,8 @@ export function VideoDownloader() {
       '720p': { title: '720p (HD)', subtitle: 'Good quality, balanced size' },
       '480p': { title: '480p (SD)', subtitle: 'Mobile friendly, smaller file' },
       '360p': { title: '360p (Low)', subtitle: 'Fast download, smallest file' },
+      '144p': { title: '144p (Very Low)', subtitle: 'Very fast download, tiny file' },
       'audio': { title: 'Audio Only', subtitle: 'Music extraction, audio file' },
-      'best': { title: 'Best Available', subtitle: 'Highest quality available' },
     }
     
     return displayMap[quality] || { title: quality, subtitle: 'Video format' }

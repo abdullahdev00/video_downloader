@@ -79,16 +79,19 @@ class VideoDownloader {
             
             if (lastValidLine) {
               const info = JSON.parse(lastValidLine);
+              // Always provide standard quality options regardless of what's available
+              const standardQualities = ['1080p', '720p', '480p', '360p', '144p', 'audio'];
+              
               resolve({
                 title: info.title || 'Unknown',
                 duration: info.duration || 0,
                 thumbnail: info.thumbnail || '',
-                formats: info.formats?.map((f: any) => ({
-                  quality: f.height ? `${f.height}p` : f.format_note || 'unknown',
-                  format_id: f.format_id,
-                  ext: f.ext,
-                  filesize: f.filesize
-                })).filter((f: any) => f.quality !== 'unknown').slice(0, 5) || [] // Limit to 5 quality options
+                formats: standardQualities.map(quality => ({
+                  quality: quality,
+                  format_id: quality,
+                  ext: 'mp4',
+                  filesize: undefined
+                }))
               });
             } else {
               reject(new Error('No valid video info found'));
@@ -281,20 +284,20 @@ class VideoDownloader {
   }
 
   private getFormatSelector(quality: string): string {
-    // Simplified format selection that works reliably
+    // Quality selector that actually enforces the selected quality
     switch (quality) {
       case '1080p':
-        return 'best[height<=1080]/best';
+        return 'best[height<=1080][height>=720]/best[height<=1080]/best';
       case '720p':
-        return 'best[height<=720]/best';
+        return 'best[height<=720][height>=480]/best[height<=720]/best';
       case '480p':
-        return 'best[height<=480]/best';
+        return 'best[height<=480][height>=360]/best[height<=480]/best';
       case '360p':
-        return 'best[height<=360]/best';
+        return 'best[height<=360][height>=240]/best[height<=360]/best';
+      case '144p':
+        return 'best[height=144]/best[height<=144]/best[height<=240]/worst';
       case 'audio':
         return 'bestaudio/best';
-      case 'best':
-        return 'best';
       default:
         return 'best';
     }
